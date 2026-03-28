@@ -33,6 +33,59 @@ sudo systemctl status helium-multi-gateway
 sudo journalctl -u helium-multi-gateway -f
 ```
 
+## Running with Docker
+
+Images are published to the GitHub Container Registry on each release:
+
+```bash
+docker pull ghcr.io/helium/multi-gateway:latest
+```
+
+### Quick start
+
+The image ships with a default config suitable for containers. Mount a volume for
+keypair persistence and override the config if needed:
+
+```bash
+docker run -d \
+  --name helium-gw \
+  --restart unless-stopped \
+  -p 1680:1680/udp \
+  -p 4468:4468/tcp \
+  -v helium-keys:/data/keys \
+  ghcr.io/helium/multi-gateway:latest
+```
+
+### Custom configuration
+
+Copy `docker/settings.toml` from this repo as a starting point, edit it, then mount
+it into the container:
+
+```bash
+docker run -d \
+  --name helium-gw \
+  --restart unless-stopped \
+  -p 1680:1680/udp \
+  -p 4468:4468/tcp \
+  -v helium-keys:/data/keys \
+  -v /path/to/your/settings.toml:/etc/helium-multi-gateway/settings.toml:ro \
+  ghcr.io/helium/multi-gateway:latest
+```
+
+Two settings differ from the deb defaults and are required in a container context:
+
+| Setting | Container default | Notes |
+|---------|-------------------|-------|
+| `api_addr` | `0.0.0.0:4468` | Must bind to `0.0.0.0` to be reachable outside the container |
+| `keys_dir` | `/data/keys` | Mount a volume here to persist keypairs across restarts |
+
+Verify the service is running:
+
+```bash
+docker logs helium-gw
+curl http://localhost:4468/gateways
+```
+
 ## Configuration
 
 The configuration file lives at `/etc/helium-multi-gateway/settings.toml`:
